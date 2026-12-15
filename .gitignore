@@ -1,0 +1,6 @@
+/glitchboy
+/scores.dat
+*.o
+*.elf
+*.map
+.DS_Store

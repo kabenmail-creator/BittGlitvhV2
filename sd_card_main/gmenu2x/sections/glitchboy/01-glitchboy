@@ -1,0 +1,5 @@
+title=GLITCH BOY OS
+description=Consola virtual nativa (Viper.sys + Ping.exe)
+icon=skin:icons/glitchboy.png
+exec=SDL_VIDEODRIVER=fbcon SDL_AUDIODRIVER=dsp /mnt/apps/glitchboy/glitchboy
+clock=702

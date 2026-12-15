@@ -1,0 +1,74 @@
+name: Build GLITCH BOY for BittBoy Lite
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-bittboy:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential curl file perl make
+
+      - name: Install ARMv5TE musl toolchain
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain"
+          curl --fail --location --retry 3 https://musl.cc/arm-linux-musleabi-cross.tgz -o "$RUNNER_TEMP/toolchain/toolchain.tgz"
+          tar -xzf "$RUNNER_TEMP/toolchain/toolchain.tgz" -C "$RUNNER_TEMP/toolchain"
+          echo "$RUNNER_TEMP/toolchain/arm-linux-musleabi-cross/bin" >> "$GITHUB_PATH"
+
+      - name: Build static SDL 1.2 for ARM
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/sdl-src" "$RUNNER_TEMP/sdl-arm"
+          cd "$RUNNER_TEMP/sdl-src"
+          curl --fail --location --retry 3 https://www.libsdl.org/release/SDL-1.2.15.tar.gz -o SDL-1.2.15.tar.gz
+          tar -xzf SDL-1.2.15.tar.gz
+          cd SDL-1.2.15
+          CC=arm-linux-musleabi-gcc \
+          CFLAGS="-O2 -march=armv5te -mtune=arm926ej-s -mfloat-abi=soft" \
+          ./configure \
+            --host=arm-linux-musleabi \
+            --prefix="$RUNNER_TEMP/sdl-arm" \
+            --enable-static --disable-shared \
+            --disable-video-x11 --disable-video-opengl --disable-video-directfb \
+            --enable-video-fbcon --enable-oss \
+            --disable-alsa --disable-pulseaudio --disable-esd --disable-arts --disable-nas \
+             --disable-cdrom
+          make -j"$(nproc)"
+          make install
+
+      - name: Compile GLITCH BOY
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SDL_CONFIG="$RUNNER_TEMP/sdl-arm/bin/sdl-config"
+          arm-linux-musleabi-gcc \
+            -O2 -Wall -Wextra -march=armv5te -mtune=arm926ej-s -mfloat-abi=soft \
+            -static \
+            $($SDL_CONFIG --cflags) \
+            src/main.c -o glitchboy \
+            $($SDL_CONFIG --static-libs) -lm
+          arm-linux-musleabi-strip glitchboy
+          file glitchboy
+          readelf -h glitchboy | grep -E 'Class:|Machine:|Flags:'
+          ls -lh glitchboy
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: glitchboy-bittboy
+          path: glitchboy
+          if-no-files-found: error
+          retention-days: 30

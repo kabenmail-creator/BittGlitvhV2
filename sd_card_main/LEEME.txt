@@ -1,0 +1,7 @@
+GLITCH BOY OS - instalacion en BittBoy Lite
+
+Copia el contenido de esta carpeta en la raiz de la particion main de la microSD.
+Despues copia el ejecutable glitchboy descargado desde el artefacto de GitHub Actions en:
+apps/glitchboy/glitchboy
+
+Haz una copia de seguridad de la microSD antes de modificarla.
