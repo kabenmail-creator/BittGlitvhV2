@@ -998,3 +998,54 @@ int main(int argc, char **argv) {
                     if (pause_sel == 1) { if (os_mode == OS_VIPER) viper_init(); else ping_init(); }
                     else if (pause_sel == 2) { os_mode = OS_MENU; sfx_tick(); }
                     else if (pause_sel == 3) { os_running = 0; }
+                }
+            }
+        }
+
+        if (os_mode == OS_VIPER) {
+            viper_update(dt);
+            if (vp.state == 2 && vp.score > high_scores[0]) {
+                high_scores[0] = vp.score;
+                save_scores();
+            }
+        } else if (os_mode == OS_PING) {
+            ping_update(dt);
+            if (pg.sp1 > high_scores[1]) {
+                high_scores[1] = pg.sp1;
+                save_scores();
+            }
+        }
+
+        if (os_mode == OS_BOOT) {
+            draw_boot();
+        } else if (os_mode == OS_MENU) {
+            draw_menu();
+        } else if (os_mode == OS_VIPER) {
+            viper_draw();
+            if (pause_open) draw_pause();
+        } else if (os_mode == OS_PING) {
+            ping_draw();
+            if (pause_open) draw_pause();
+        }
+
+        apply_glitch_fx();
+
+        if (SDL_MUSTLOCK(screen) && SDL_LockSurface(screen) < 0) {
+            SDL_Delay(16);
+            continue;
+        }
+        for (int y = 0; y < SCREEN_H; y++) {
+            uint16_t *dst = (uint16_t *)((uint8_t *)screen->pixels + y * screen->pitch);
+            memcpy(dst, &fb[y * SCREEN_W], SCREEN_W * sizeof(uint16_t));
+        }
+        if (SDL_MUSTLOCK(screen)) SDL_UnlockSurface(screen);
+        SDL_Flip(screen);
+        SDL_Delay(1);
+    }
+
+    if (joystick) SDL_JoystickClose(joystick);
+    if (audio_ok) SDL_CloseAudio();
+    save_scores();
+    SDL_Quit();
+    return 0;
+}
